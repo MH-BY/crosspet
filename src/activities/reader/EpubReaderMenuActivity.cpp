@@ -17,10 +17,11 @@ EpubReaderMenuActivity::EpubReaderMenuActivity(GfxRenderer& renderer, MappedInpu
                                                const std::string& title, const int currentPage, const int totalPages,
                                                const int bookProgressPercent, const uint8_t currentOrientation,
                                                const bool hasFootnotes, const bool hasStarredPages,
+                                               const bool hasDictionary, const bool hasLookupHistory,
                                                const uint8_t currentPageTurnOption)
     : Activity("EpubReaderMenu", renderer, mappedInput),
-      menuItems(buildMenuItems(hasFootnotes, hasStarredPages)),
-      sections(buildSections(hasFootnotes, hasStarredPages)),
+      menuItems(buildMenuItems(hasFootnotes, hasStarredPages, hasDictionary, hasLookupHistory)),
+      sections(buildSections(hasFootnotes, hasStarredPages, hasDictionary, hasLookupHistory)),
       title(title),
       pendingOrientation(currentOrientation),
       selectedPageTurnOption(currentPageTurnOption),
@@ -29,11 +30,17 @@ EpubReaderMenuActivity::EpubReaderMenuActivity(GfxRenderer& renderer, MappedInpu
       bookProgressPercent(bookProgressPercent) {}
 
 std::vector<EpubReaderMenuActivity::MenuItem> EpubReaderMenuActivity::buildMenuItems(bool hasFootnotes,
-                                                                                     bool hasStarredPages) {
+                                                                                     bool hasStarredPages,
+                                                                                     bool hasDictionary,
+                                                                                     bool hasLookupHistory) {
   std::vector<MenuItem> items;
-  items.reserve(13);
+  items.reserve(15);
 
   // NAVIGATION section
+  if (hasDictionary) {
+    items.push_back({MenuAction::LOOKUP, StrId::STR_LOOKUP});
+    if (hasLookupHistory) items.push_back({MenuAction::LOOKED_UP_WORDS, StrId::STR_LOOKUP_HISTORY});
+  }
   items.push_back({MenuAction::SELECT_CHAPTER, StrId::STR_SELECT_CHAPTER});
   items.push_back({MenuAction::GO_TO_PERCENT, StrId::STR_GO_TO_PERCENT});
   if (hasFootnotes) items.push_back({MenuAction::FOOTNOTES, StrId::STR_FOOTNOTES});
@@ -61,12 +68,16 @@ std::vector<EpubReaderMenuActivity::MenuItem> EpubReaderMenuActivity::buildMenuI
 }
 
 std::vector<EpubReaderMenuActivity::SectionInfo> EpubReaderMenuActivity::buildSections(bool hasFootnotes,
-                                                                                       bool hasStarredPages) {
+                                                                                       bool hasStarredPages,
+                                                                                       bool hasDictionary,
+                                                                                       bool hasLookupHistory) {
   std::vector<SectionInfo> sects;
   int idx = 0;
 
   // NAVIGATION: 3 fixed (chapter, go-to, star) + optional footnotes + optional starred pages
-  const int navCount = 3 + (hasFootnotes ? 1 : 0) + (hasStarredPages ? 1 : 0);
+  //           + optional dictionary lookup + optional lookup history
+  const int navCount = 3 + (hasFootnotes ? 1 : 0) + (hasStarredPages ? 1 : 0) + (hasDictionary ? 1 : 0) +
+                       (hasDictionary && hasLookupHistory ? 1 : 0);
   sects.push_back({"NAVIGATION", idx, navCount});
   idx += navCount;
 
